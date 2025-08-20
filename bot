@@ -1,0 +1,48 @@
+import logging
+import os
+from aiogram import Bot, Dispatcher, executor, types
+
+API_TOKEN = os.getenv("API_TOKEN")  # Render uchun env variable
+
+logging.basicConfig(level=logging.INFO)
+bot = Bot(token=API_TOKEN)
+dp = Dispatcher(bot)
+
+# Savollar
+questions = [
+    "1-savol: Sizga ko‘proq yoqadigan faoliyat qaysi?\nA) Texnika\nB) Iqtisod\nC) San’at",
+    "2-savol: Siz odamlar bilan ishlashni yoqtirasizmi?\nA) Ha\nB) Yo‘q",
+    "3-savol: Qaysi fan sizga osonroq?\nA) Matematika\nB) Biologiya\nC) Tarix",
+    # 10 tagacha davom ettirishingiz mumkin...
+]
+
+user_answers = {}
+
+@dp.message_handler(commands=['start'])
+async def send_welcome(message: types.Message):
+    await message.reply("Assalomu alaykum! Yo‘nalish tanlash botiga xush kelibsiz.\nBoshlash uchun /test deb yozing.")
+
+@dp.message_handler(commands=['test'])
+async def start_test(message: types.Message):
+    user_answers[message.from_user.id] = {"step": 0, "answers": []}
+    await message.reply(questions[0])
+
+@dp.message_handler()
+async def handle_answer(message: types.Message):
+    user_id = message.from_user.id
+    if user_id not in user_answers:
+        await message.reply("Iltimos, testni boshlash uchun /test deb yozing.")
+        return
+
+    step = user_answers[user_id]["step"]
+    user_answers[user_id]["answers"].append(message.text)
+
+    if step + 1 < len(questions):
+        user_answers[user_id]["step"] += 1
+        await message.reply(questions[step + 1])
+    else:
+        await message.reply("✅ Test tugadi! Sizning yo‘nalishingiz: *Texnika va Iqtisodiy yo‘nalishlar* (namuna)", parse_mode="Markdown")
+        user_answers.pop(user_id)
+
+if __name__ == '__main__':
+    executor.start_polling(dp, skip_updates=True)
